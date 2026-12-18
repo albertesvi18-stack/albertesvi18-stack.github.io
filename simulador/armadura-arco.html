@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador – armadura en arco</title>
+<meta name="claude:search" content="Simulador interactivo de una armadura metálica en arco: deslizadores de luz, flecha, peralte, nodos y carga que recalculan las fuerzas axiales al instante, y una animación del método de nodos paso a paso con el diagrama de la armadura coloreado por tracción y compresión.">
+<style>
+@font-face{font-family:"Source Sans 3";src:url("../assets/fonts/SourceSans3.ttf") format("truetype");font-weight:200 900}
+:root{--navy:#14243d;--navy2:#1f3657;--ink:#1d2430;--mut:#5a6578;--line:#dde3ec;--acc:#c8862a;--t:#1f5fbf;--c:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.45 "Source Sans 3",Arial,sans-serif;color:var(--ink);background:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;padding:12px}
+.ctl label{display:block;font-size:13.5px;font-weight:600;color:var(--navy2);margin-top:10px}
+.ctl label span{float:right;color:var(--ink);font-weight:700}
+.ctl input[type=range]{width:100%;accent-color:var(--navy2);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+button{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--navy2);background:#fff;color:var(--navy2);border-radius:6px;padding:7px 11px;cursor:pointer;min-height:40px}
+button.pri{background:var(--navy2);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.kpi{border-left:3px solid var(--acc);padding:2px 0 2px 9px}
+.kpi b{display:block;font-size:18px;color:var(--navy);line-height:1.15}
+.kpi span{font-size:12.5px;color:var(--mut)}
+svg{width:100%;height:auto;display:block;background:#f7f9fc;border-radius:8px;touch-action:manipulation}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:6px;align-items:center}
+.sw{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+#step{font-size:14px;margin-top:6px;min-height:42px;color:var(--ink)}
+#step b{color:var(--navy)}
+#tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:13px;padding:4px 8px;border-radius:4px;display:none;z-index:5}
+@media (max-width:640px){.wrap{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ctl">
+    <label>Luz (m) <span id="vL"></span><input id="L" type="range" min="12" max="60" step="0.5" value="34.5"></label>
+    <label>Flecha (m) <span id="vF"></span><input id="F" type="range" min="2" max="14" step="0.25" value="6"></label>
+    <label>Peralte (m) <span id="vD"></span><input id="D" type="range" min="0.3" max="1.5" step="0.02" value="0.76"></label>
+    <label>Nodos por cordón <span id="vN"></span><input id="N" type="range" min="7" max="81" step="2" value="51"></label>
+    <label>Carga por nodo (kg) <span id="vP"></span><input id="P" type="range" min="100" max="2000" step="4" value="552"></label>
+    <div class="btns">
+      <button class="pri" id="play">▶ Método de nodos</button>
+      <button id="prev" aria-label="Paso anterior">◀</button>
+      <button id="next" aria-label="Paso siguiente">▶</button>
+      <button id="reset">Ver todo</button>
+    </div>
+  </div>
+  <div>
+    <div class="kpis">
+      <div class="kpi"><b id="kB"></b><span>barras · nodos</span></div>
+      <div class="kpi"><b id="kR"></b><span>reacción por apoyo</span></div>
+      <div class="kpi"><b id="kC" style="color:var(--c)"></b><span>compresión máx.</span></div>
+      <div class="kpi"><b id="kT" style="color:var(--t)"></b><span>tracción máx.</span></div>
+    </div>
+    <svg id="sv" role="img" aria-label="Armadura en arco coloreada por fuerza axial"></svg>
+    <div class="leg">
+      <span><i class="sw" style="background:var(--t)"></i>Tracción</span>
+      <span><i class="sw" style="background:var(--c)"></i>Compresión</span>
+      <span><i class="sw" style="background:#c9d0da"></i>Sin resolver</span>
+      <span><i class="sw" style="background:var(--acc)"></i>Nodo en análisis</span>
+      <span>· Pasa el cursor o toca una barra para ver su fuerza</span>
+    </div>
+    <div id="step"></div>
+  </div>
+</div>
+<div id="tip"></div>
+<script>
+{
+const $=id=>document.getElementById(id), NS="http://www.w3.org/2000/svg";
+const fmt=(v,d=0)=>v.toLocaleString('es-PE',{maximumFractionDigits:d,minimumFractionDigits:d});
+let R=null, steps=[], cur=-1, timer=null;
+
+function geom(L,F,HC,D,NN){
+  const hb=F-D, Rb=((L/2)**2+hb**2)/(2*hb), Rt=Rb+D, cy=HC+hb-Rb, th0=Math.asin((L/2)/Rb);
+  const nodes=[];
+  for(const r of [Rt,Rb]) for(let k=0;k<NN;k++){const a=-th0+2*th0*k/(NN-1);nodes.push([r*Math.sin(a),cy+r*Math.cos(a)]);}
+  const names=[...Array(NN)].map((_,k)=>"S"+(k+1)).concat([...Array(NN)].map((_,k)=>"I"+(k+1)));
+  const bars=[];
+  for(let k=0;k<NN-1;k++)bars.push([k,k+1,"Cordón sup."]);
+  for(let k=0;k<NN-1;k++)bars.push([NN+k,NN+k+1,"Cordón inf."]);
+  for(let k=0;k<NN;k++)bars.push([k,NN+k,"Montante"]);
+  for(let k=0;k<NN-1;k++)bars.push((k+1)%2===1?[k,NN+k+1,"Diagonal"]:[NN+k,k+1,"Diagonal"]);
+  return {nodes,names,bars};
+}
+function solve(A,b){ // Gauss con pivoteo parcial
+  const n=b.length;
+  for(let c=0;c<n;c++){
+    let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    const d=A[c][c];
+    for(let r=c+1;r<n;r++){const f=A[r][c]/d;if(!f)continue;const Ar=A[r],Ac=A[c];for(let k=c;k<n;k++)Ar[k]-=f*Ac[k];b[r]-=f*b[c];}
+  }
+  const x=new Array(n).fill(0);
+  for(let r=n-1;r>=0;r--){let s=b[r];for(let k=r+1;k<n;k++)s-=A[r][k]*x[k];x[r]=s/A[r][r];}
+  return x;
+}
+function calc(L,F,D,NN,P){
+  const g=geom(L,F,3.0,D,NN), J=g.nodes.length, M=g.bars.length;
+  const A=[...Array(2*J)].map(()=>new Array(M+3).fill(0)), b=new Array(2*J).fill(0);
+  g.bars.forEach(([i,k],c)=>{const vx=g.nodes[k][0]-g.nodes[i][0],vy=g.nodes[k][1]-g.nodes[i][1],l=Math.hypot(vx,vy),ux=vx/l,uy=vy/l;
+    A[2*i][c]+=ux;A[2*i+1][c]+=uy;A[2*k][c]-=ux;A[2*k+1][c]-=uy;});
+  const iA=NN,iB=2*NN-1; A[2*iA][M]=1;A[2*iA+1][M+1]=1;A[2*iB+1][M+2]=1;
+  for(let k=0;k<NN;k++)b[2*k+1]=-P;
+  const x=solve(A.map(r=>r.slice()),b.map(v=>-v));
+  return {...g,J,M,NN,P,F:x.slice(0,M),RAx:x[M],RAy:x[M+1],RBy:x[M+2]};
+}
+function order(r){ // método de nodos: siempre el nodo con ≤2 incógnitas mejor condicionado
+  const deg=[...Array(r.J)].map(()=>[]); r.bars.forEach(([i,k],c)=>{deg[i].push(c);deg[k].push(c);});
+  const solved=new Array(r.M).fill(false), done=new Array(r.J).fill(false), out=[];
+  for(let s=0;s<r.J;s++){
+    let best=-1,bk=[9,0];
+    for(let n=0;n<r.J;n++){if(done[n])continue;const inc=deg[n].filter(c=>!solved[c]);if(inc.length>2)continue;
+      let q=0;if(inc.length===2){const v=inc.map(c=>{const [i,k]=r.bars[c],o=i===n?k:i;return [r.nodes[o][0]-r.nodes[n][0],r.nodes[o][1]-r.nodes[n][1]];});
+        q=Math.abs(v[0][0]*v[1][1]-v[0][1]*v[1][0])/(Math.hypot(...v[0])*Math.hypot(...v[1]));}
+      const key=[inc.length===2?2:inc.length,-q]; if(key[0]<bk[0]||(key[0]===bk[0]&&key[1]<bk[1])){bk=key;best=n;}}
+    if(best<0)break;
+    const inc=deg[best].filter(c=>!solved[c]); inc.forEach(c=>solved[c]=true); done[best]=true; out.push({n:best,inc});
+  }
+  return out;
+}
+const sv=$("sv"); let W=1000,H=360,map;
+function draw(){
+  const r=R; sv.innerHTML="";
+  const xs=r.nodes.map(p=>p[0]), ys=r.nodes.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys,0),y1=Math.max(...ys);
+  const pad=40, s=Math.min((W-2*pad)/(x1-x0),(H-2*pad-30)/(y1-y0));
+  map=([x,y])=>[pad+(x-x0)*s+((W-2*pad)-(x1-x0)*s)/2, H-pad-(y-y0)*s];
+  sv.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);sv.appendChild(e);return e;};
+  // suelo y apoyos
+  const g0=map([x0,0]),g1=map([x1,0]); mk("line",{x1:g0[0]-20,y1:g0[1],x2:g1[0]+20,y2:g1[1],stroke:"#b8c1cf","stroke-width":2});
+  for(const n of [r.NN,2*r.NN-1]){const p=map(r.nodes[n]);mk("line",{x1:p[0],y1:p[1],x2:p[0],y2:g0[1],stroke:"#9aa5b5","stroke-width":5});}
+  const known=new Set(), solvedUpTo=cur<0?null:new Set(steps.slice(0,cur+1).flatMap(s=>s.inc));
+  const mx=Math.max(...r.F.map(Math.abs));
+  r.bars.forEach(([i,k,t],c)=>{
+    const a=map(r.nodes[i]),b=map(r.nodes[k]),f=r.F[c];
+    const on=!solvedUpTo||solvedUpTo.has(c); const isNew=cur>=0&&steps[cur].inc.includes(c);
+    const col=!on?"#c9d0da":(f>0.5?"#1f5fbf":(f<-0.5?"#c0392b":"#8a93a3"));
+    const w=on?(1.2+3.8*Math.sqrt(Math.abs(f)/mx)):1.2;
+    const e=mk("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:col,"stroke-width":isNew?w+2.5:w,"stroke-linecap":"round"});
+    e.dataset.t=`${t} ${r.names[i]}–${r.names[k]}: ${on?(f>=0?"+":"")+fmt(f)+" kg "+(f>0.5?"(tracción)":f<-0.5?"(compresión)":"(nula)"):"sin resolver"}`;
+  });
+  if(cur>=0){const p=map(r.nodes[steps[cur].n]);mk("circle",{cx:p[0],cy:p[1],r:9,fill:"none",stroke:"#c8862a","stroke-width":3});}
+  // cargas: flechas en unos nodos del cordón superior
+  const every=Math.max(1,Math.round(r.NN/12));
+  for(let k=0;k<r.NN;k+=every){const p=map(r.nodes[k]);mk("line",{x1:p[0],y1:p[1]-24,x2:p[0],y2:p[1]-5,stroke:"#7b4fa0","stroke-width":1.5,"marker-end":"url(#ar)"});}
+  const d=mk("defs",{});d.innerHTML='<marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="#7b4fa0"/></marker>';
+}
+function kpis(){
+  const r=R, mn=Math.min(...r.F), mxv=Math.max(...r.F);
+  $("kB").textContent=`${r.M} · ${r.J}`; $("kR").textContent=fmt(r.RAy)+" kg";
+  $("kC").textContent=fmt(mn/1000,1)+" t"; $("kT").textContent="+"+fmt(mxv/1000,1)+" t";
+}
+function stepText(){
+  const el=$("step");
+  if(cur<0){el.innerHTML=`Equilibrio global verificado: ΣFy = ${fmt(R.RAy+R.RBy)} kg = ${R.NN} × ${fmt(R.P)} kg. Pulsa <b>▶ Método de nodos</b> para ver la resolución nodo a nodo.`;return;}
+  const s=steps[cur], nm=R.names[s.n];
+  const bars=s.inc.map(c=>{const [i,k]=R.bars[c];const f=R.F[c];return `${R.names[i]}–${R.names[k]} = ${(f>=0?"+":"")+fmt(f)} kg`;});
+  el.innerHTML=`<b>Paso ${cur+1} / ${steps.length} — nodo ${nm}</b>: ΣFx = 0 y ΣFy = 0 con ${s.inc.length} incógnita${s.inc.length===1?"":"s"}${bars.length?" → "+bars.join(" · "):" (solo verificación)"}`;
+}
+function update(){
+  const L=+$("L").value,F=+$("F").value,D=+$("D").value,N=+$("N").value,P=+$("P").value;
+  $("vL").textContent=L;$("vF").textContent=F;$("vD").textContent=D.toFixed(2);$("vN").textContent=N;$("vP").textContent=P;
+  if(F-D<=0.5){$("step").textContent="La flecha debe ser mayor que el peralte.";return;}
+  stop(); R=calc(L,F,D,N,P); steps=order(R); cur=-1; kpis(); draw(); stepText();
+}
+function go(i){cur=Math.max(-1,Math.min(steps.length-1,i));draw();stepText();}
+function stop(){if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Método de nodos";}}
+$("play").onclick=()=>{ if(timer){stop();return;}
+  if(cur>=steps.length-1)cur=-1; $("play").textContent="❚❚ Pausa";
+  timer=setInterval(()=>{if(cur>=steps.length-1){stop();return;}go(cur+1);},Math.max(60,6000/steps.length));};
+$("prev").onclick=()=>{stop();go(cur-1);}; $("next").onclick=()=>{stop();go(cur+1);}; $("reset").onclick=()=>{stop();go(-1);};
+["L","F","D","N","P"].forEach(id=>$(id).addEventListener("input",update));
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){stop();go(cur+1);}if(e.key==="ArrowLeft"){stop();go(cur-1);}});
+const tip=$("tip");
+sv.addEventListener("pointermove",e=>{const t=e.target.dataset&&e.target.dataset.t;if(t){tip.textContent=t;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-260)+"px";tip.style.top=(e.clientY+12)+"px";}else tip.style.display="none";});
+sv.addEventListener("pointerleave",()=>tip.style.display="none");
+update();
+window.__R=()=>R;
+}
+</script>
+<script>{const ps=()=>{try{parent.postMessage({frameH:document.body.scrollHeight+8},"*")}catch(e){}};new ResizeObserver(ps).observe(document.body);addEventListener("load",ps);}</script>
+</body>
+</html>

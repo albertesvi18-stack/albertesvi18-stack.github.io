@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corredor vial – Civil 3D | Albert Espinoza Villanueva</title>
+<meta name="claude:search" content="Ficha de proyecto de un portafolio: corredor vial de 1.14 km modelado en Civil 3D con subensamblajes propios de Subassembly Composer, visor 3D interactivo, volúmenes por capa del pavimento y galería de plantas.">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">Albert <span>Espinoza</span></a>
+  <nav><a href="../index.html#proyectos">← Proyectos</a></nav>
+</div></header>
+
+<div class="phead"><div class="wrap">
+  <div class="crumb"><a href="../index.html#proyectos">Proyectos</a> / Vial – Civil 3D</div>
+  <h1>Corredor vial de 1.14 km – Diseño geométrico y modelado BIM en Civil 3D</h1>
+  <div class="meta">Entregable final individual · Especialista BIM aplicado a la infraestructura vial – GESCONVIAL (Autodesk ATC) · 2026</div>
+</div></div>
+
+<div class="wrap">
+  <div class="cover" style="margin-top:26px">
+    <img src="../assets/img/c3d_render_corredor.jpg" alt="Modelo 3D del corredor vial" data-cap="Modelo 3D del corredor vial (exportado a IFC desde Civil 3D)">
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>Qué hice</h3>
+      <ul>
+        <li>Diseñé el eje en planta y la rasante del tramo, y armé el corredor de 1+136.68 km sobre la superficie topográfica.</li>
+        <li>Definí 4 secciones típicas a lo largo del corredor, asignadas por regiones según el tramo.</li>
+        <li>Programé subensamblajes propios en Subassembly Composer, como berma con cuneta y muro de contención, con parámetros editables (espesores de carpeta, base y subbase, bombeo de 2 %, alturas del muro).</li>
+        <li>Obtuve los volúmenes de cada capa del pavimento y de las obras de concreto directamente del modelo.</li>
+        <li>Exporté el corredor a IFC para coordinarlo en un flujo BIM.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Datos clave</h3>
+      <div class="stats">
+        <div class="stat"><b>1.14 km</b><span>longitud del corredor</span></div>
+        <div class="stat"><b>4</b><span>secciones típicas</span></div>
+        <div class="stat"><b>409 m³</b><span>carpeta asfáltica (calzada y bermas)</span></div>
+        <div class="stat"><b>3,014 m³</b><span>base y subbase granular</span></div>
+      </div>
+      <h3 style="margin-top:20px">Herramientas</h3>
+      <div class="tags" style="padding-top:0"><span class="tag">Civil 3D</span><span class="tag">Subassembly Composer</span><span class="tag">IFC</span></div>
+    </div>
+  </div>
+
+  <h3 class="gal">Modelo 3D interactivo</h3>
+  <div class="viewer"><iframe src="../visor/corredor-vial.html" title="Visor 3D del corredor vial" loading="lazy"></iframe></div>
+  <p class="vnote">Colores por capa: carpeta asfáltica (gris oscuro), base y subbase (tonos arena), cunetas y muros de concreto (gris claro) y taludes de corte y relleno.</p>
+
+  <h3 class="gal">Volúmenes por componente (del modelo)</h3>
+  <div class="panel bars" id="bars"></div>
+
+  <h3 class="gal">Planta del corredor</h3>
+  <div class="gallery">
+    <figure><div style="background-image:url(../assets/img/c3d_planta_general.jpg)" data-src="../assets/img/c3d_planta_general.jpg"></div><figcaption>Vista general del corredor sobre las curvas de nivel</figcaption></figure>
+    <figure><div style="background-image:url(../assets/img/c3d_planta_curva.jpg)" data-src="../assets/img/c3d_planta_curva.jpg"></div><figcaption>Curva con taludes de corte y relleno</figcaption></figure>
+    <figure><div style="background-image:url(../assets/img/c3d_planta_tramo.jpg)" data-src="../assets/img/c3d_planta_tramo.jpg"></div><figcaption>Cambio de sección típica a lo largo del tramo</figcaption></figure>
+  </div>
+
+  <h3 class="gal">Subensamblajes programados en Subassembly Composer</h3>
+  <div class="gallery wide">
+    <figure><div style="background-image:url(../assets/img/c3d_sac_berma_cuneta.jpg)" data-src="../assets/img/c3d_sac_berma_cuneta.jpg"></div><figcaption>Berma con cuneta: carpeta, base, subbase y cuneta, con parámetros de espesor y bombeo</figcaption></figure>
+    <figure><div style="background-image:url(../assets/img/c3d_sac_muro.jpg)" data-src="../assets/img/c3d_sac_muro.jpg"></div><figcaption>Muro de contención con excavación y relleno, dimensiones paramétricas</figcaption></figure>
+  </div>
+</div>
+
+<div class="lb" id="lb"><img alt=""><p></p></div>
+
+<footer><div class="wrap">
+  <div>Albert Paul Espinoza Villanueva · Pasco, Perú</div>
+  <div><a href="mailto:albertesvi18@gmail.com">albertesvi18@gmail.com</a></div>
+</div></footer>
+
+<script>
+{
+const V=[["Muros de contención (concreto)",4633.3],["Subbase granular",1766.0],["Base granular",1247.8],["Carpeta asfáltica – calzada",341.0],["Cunetas de concreto",236.5],["Carpeta asfáltica – bermas",67.9]];
+const mx=Math.max(...V.map(v=>v[1]));
+document.getElementById('bars').innerHTML=V.map(([n,v])=>`<div class="bar"><span>${n}</span><div><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><b>${v.toLocaleString('es-PE',{maximumFractionDigits:0})} m³</b></div>`).join('');
+const lb=document.getElementById('lb'), li=lb.querySelector('img'), lp=lb.querySelector('p');
+const open=(src,cap)=>{li.src=src;lp.textContent=cap||'';lb.classList.add('on');};
+document.querySelectorAll('.gallery figure').forEach(f=>f.addEventListener('click',()=>open(f.querySelector('div').dataset.src,f.querySelector('figcaption').textContent)));
+document.querySelectorAll('.cover img').forEach(i=>i.addEventListener('click',()=>open(i.src,i.dataset.cap)));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armadura en arco – App en Python | Albert Espinoza Villanueva</title>
+<meta name="claude:search" content="Ficha de proyecto de un portafolio: aplicación de escritorio en Python que calcula las fuerzas axiales de una armadura metálica en arco por método matricial y método de nodos, con diagramas de cuerpo libre y exportación a Word y Excel.">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">Albert <span>Espinoza</span></a>
+  <nav><a href="../index.html#proyectos">← Proyectos</a></nav>
+</div></header>
+
+<div class="phead"><div class="wrap">
+  <div class="crumb"><a href="../index.html#proyectos">Proyectos</a> / Estructuras y Python</div>
+  <h1>Armadura metálica en arco – App de cálculo por el método de nodos</h1>
+  <div class="meta">Proyecto personal · Python (NumPy, Matplotlib, Tkinter) · continuado en el <a href="editor-armaduras-python.html" style="color:#c9d6ea">editor de armaduras</a></div>
+</div></div>
+
+<div class="wrap">
+  <div class="cover" style="margin-top:26px">
+    <img src="../assets/img/arm_fuerzas.jpg" alt="Armadura en arco coloreada por fuerza axial" data-cap="Fuerzas axiales en las 201 barras: azul tracción, rojo compresión">
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>Qué hice</h3>
+      <ul>
+        <li>Programé la generación paramétrica de una armadura en arco: luz, flecha, altura de columna, peralte y número de nodos por cordón, con montantes y diagonales alternadas.</li>
+        <li>Resolví las fuerzas axiales con dos métodos independientes: un solver matricial global (A·x = b) y el método de nodos aplicado nodo a nodo, que en cada paso elige el nodo mejor condicionado.</li>
+        <li>Validé los resultados comparando ambos métodos y verificando el equilibrio de cada nodo.</li>
+        <li>Desarrollé una interfaz de escritorio con tablas, gráfico coloreado por fuerza axial, buscador de nodos y diagrama de cuerpo libre (DCL) en cada paso.</li>
+        <li>Automaticé la memoria de cálculo: exporta a Word, con ecuaciones nativas y DCL por nodo, y a Excel, con fórmulas que recalculan cada paso.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Caso de ejemplo</h3>
+      <p style="font-size:14px;color:var(--mut);margin-bottom:12px">Luz 34.5 m · flecha 6.0 m · peralte 0.76 m · 51 nodos por cordón · 552 kg por nodo</p>
+      <div class="stats">
+        <div class="stat"><b>201</b><span>barras y 102 nodos resueltos</span></div>
+        <div class="stat"><b>1×10⁻⁹ kg</b><span>diferencia máx. entre ambos métodos</span></div>
+        <div class="stat"><b>102 / 102</b><span>nodos verifican el equilibrio</span></div>
+        <div class="stat"><b>214 pág.</b><span>memoria Word generada automáticamente</span></div>
+      </div>
+      <h3 style="margin-top:20px">Herramientas</h3>
+      <div class="tags" style="padding-top:0"><span class="tag">Python</span><span class="tag">NumPy</span><span class="tag">Matplotlib</span><span class="tag">Tkinter</span><span class="tag">python-docx</span><span class="tag">XlsxWriter</span></div>
+    </div>
+  </div>
+
+  <h3 class="gal">Simulación interactiva</h3>
+  <div class="viewer sim"><iframe src="../simulador/armadura-arco.html" title="Simulador de la armadura en arco" loading="lazy"></iframe></div>
+  <p class="vnote">Versión web del mismo cálculo: mueve los deslizadores para cambiar la geometría y la carga, y pulsa ▶ para ver el método de nodos resolviendo la armadura nudo por nudo. Con los valores iniciales reproduce los resultados de la app de escritorio.</p>
+
+  <h3 class="gal">Resultados por tipo de barra</h3>
+  <div class="panel bars" id="bars"></div>
+  <p class="vnote">Fuerza axial máxima en kg (tracción positiva, compresión negativa). Las reacciones verticales salen 14,076 kg en cada apoyo, igual a 51 × 552 / 2.</p>
+
+  <h3 class="gal">Método de nodos paso a paso</h3>
+  <div class="gallery">
+    <figure><div style="background-image:url(../assets/img/arm_dcl_1.jpg)" data-src="../assets/img/arm_dcl_1.jpg"></div><figcaption>DCL del paso 1: nodo de apoyo con su reacción</figcaption></figure>
+    <figure><div style="background-image:url(../assets/img/arm_dcl_40.jpg)" data-src="../assets/img/arm_dcl_40.jpg"></div><figcaption>DCL del paso 40: incógnitas en amarillo, barras ya resueltas en color</figcaption></figure>
+    <figure><div style="background-image:url(../assets/img/arm_memoria_word.jpg)" data-src="../assets/img/arm_memoria_word.jpg"></div><figcaption>Memoria de cálculo exportada a Word con la plantilla de la UNDAC</figcaption></figure>
+  </div>
+
+  <h3 class="gal">Núcleo del solver matricial</h3>
+  <pre class="code"><code><span class="k">def</span> <span class="f">_ensamblar_sistema</span>(nodes, bars, names, NN, P, J, M):
+    A = np.zeros((2*J, M + 3))          <span class="c"># 2 ecuaciones por nodo · M barras + 3 reacciones</span>
+    b = np.zeros(2*J)
+    <span class="k">for</span> c, (i, k, _) <span class="k">in</span> enumerate(bars):
+        v = nodes[k] - nodes[i]
+        u = v / np.hypot(*v)            <span class="c"># vector unitario de la barra</span>
+        A[2*i:2*i+2, c] += u
+        A[2*k:2*k+2, c] -= u
+    iA, iB = NN, 2*NN - 1                <span class="c"># apoyo fijo (Rx, Ry) y apoyo móvil (Ry)</span>
+    A[2*iA, M] = 1;  A[2*iA+1, M+1] = 1;  A[2*iB+1, M+2] = 1
+    <span class="k">for</span> k <span class="k">in</span> range(NN):
+        b[2*k + 1] = -P                  <span class="c"># carga vertical en el cordón superior</span>
+    x = np.linalg.solve(A, -b)
+    <span class="k">return</span> x[:M], *x[M:]                <span class="c"># fuerzas axiales y reacciones</span></code></pre>
+</div>
+
+<div class="lb" id="lb"><img alt=""><p></p></div>
+
+<footer><div class="wrap">
+  <div>Albert Paul Espinoza Villanueva · Pasco, Perú</div>
+  <div><a href="mailto:albertesvi18@gmail.com">albertesvi18@gmail.com</a></div>
+</div></footer>
+
+<script>
+{
+const V=[["Cordón superior – compresión",-147819],["Cordón inferior – tracción",147547],["Diagonales – tracción",15817],["Diagonales – compresión",-15400],["Montantes – compresión",-11790],["Montantes – tracción",3481]];
+const mx=Math.max(...V.map(v=>Math.abs(v[1])));
+document.getElementById('bars').innerHTML=V.map(([n,v])=>`<div class="bar"><span>${n}</span><div><i style="width:${(Math.abs(v)/mx*100).toFixed(1)}%;background:${v<0?'#c0392b':'#1f3657'}"></i></div><b>${v.toLocaleString('es-PE')} kg</b></div>`).join('');
+const lb=document.getElementById('lb'), li=lb.querySelector('img'), lp=lb.querySelector('p');
+const open=(src,cap)=>{li.src=src;lp.textContent=cap||'';lb.classList.add('on');};
+document.querySelectorAll('.gallery figure').forEach(f=>f.addEventListener('click',()=>open(f.querySelector('div').dataset.src,f.querySelector('figcaption').textContent)));
+document.querySelectorAll('.cover img').forEach(i=>i.addEventListener('click',()=>open(i.src,i.dataset.cap)));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+}
+</script>
+<script>{addEventListener("message",e=>{const h=e.data&&e.data.frameH;if(!h)return;document.querySelectorAll("iframe").forEach(f=>{if(f.contentWindow===e.source)f.style.height=Math.max(300,h)+"px";});});}</script>
+</body>
+</html>

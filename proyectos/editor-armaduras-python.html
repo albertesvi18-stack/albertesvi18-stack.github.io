@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de armaduras – Python | Albert Espinoza Villanueva</title>
+<meta name="claude:search" content="Ficha de proyecto de un portafolio: editor de armaduras planas en Python, en desarrollo, que permite dibujar cualquier armadura, verificar su estabilidad, resolverla por el método de nodos y exportar el informe a Word, con una demo web interactiva y pruebas automáticas.">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">Albert <span>Espinoza</span></a>
+  <nav><a href="../index.html#proyectos">← Proyectos</a></nav>
+</div></header>
+
+<div class="phead"><div class="wrap">
+  <div class="crumb"><a href="../index.html#proyectos">Proyectos</a> / Estructuras y Python</div>
+  <h1>Editor de armaduras planas – dibuja, resuelve y genera el informe</h1>
+  <div class="meta">Proyecto personal en desarrollo · Python (NumPy, Matplotlib, Tkinter, python-docx) · evolución de la app de la armadura en arco</div>
+</div></div>
+
+<div class="wrap">
+  <div class="cover" style="margin-top:26px">
+    <img src="../assets/img/ed_cover.jpg" alt="Armadura Pratt resuelta" data-cap="Armadura Pratt resuelta: azul tracción, rojo compresión, gris barra nula">
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>Qué hace</h3>
+      <ul>
+        <li>Permite dibujar <b>cualquier armadura plana</b>: nudos por coordenadas, barras uniendo nudos con clic, apoyos fijos o móviles y cargas en los nudos.</li>
+        <li>Antes de calcular verifica la estabilidad: comprueba m + r = 2j y, si la armadura es un mecanismo, lo detecta con descomposición SVD e indica qué nudos tienen libertad de movimiento.</li>
+        <li>Resuelve las fuerzas axiales por el método matricial y genera el método de nodos paso a paso, con el diagrama de cuerpo libre de cada nudo.</li>
+        <li>Trabaja en kg, N, kN o tonf y convierte las cargas al cambiar de unidad.</li>
+        <li>Exporta el informe a Word, con ecuaciones nativas y DCL por nudo, y los resultados a Excel.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Cómo está construido</h3>
+      <div class="stats">
+        <div class="stat"><b>8</b><span>módulos separados por función</span></div>
+        <div class="stat"><b>27 / 27</b><span>pruebas automáticas aprobadas</span></div>
+        <div class="stat"><b>~2,400</b><span>líneas de código</span></div>
+        <div class="stat"><b>4</b><span>unidades de fuerza</span></div>
+      </div>
+      <h3 style="margin-top:20px">Herramientas</h3>
+      <div class="tags" style="padding-top:0"><span class="tag">Python</span><span class="tag">NumPy</span><span class="tag">Matplotlib</span><span class="tag">Tkinter</span><span class="tag">python-docx</span><span class="tag">pytest</span></div>
+    </div>
+  </div>
+
+  <h3 class="gal">Pruébalo: demo web del editor</h3>
+  <div class="viewer ed"><iframe src="../simulador/editor-armaduras.html" title="Demo del editor de armaduras" loading="lazy"></iframe></div>
+  <p class="vnote">Versión web simplificada con la misma lógica de cálculo de la app: elige un ejemplo (Pratt, Howe, Warren, tijeral) o dibuja tu propia armadura con las herramientas de arriba. La app de escritorio agrega unidades, DCL y la exportación a Word y Excel.</p>
+
+  <h3 class="gal">Arquitectura del código</h3>
+  <div class="panel">
+    <div class="mods">
+      <div><b>modelo.py</b><span>Clase Armadura: nudos, barras, apoyos, cargas y unidades</span></div>
+      <div><b>solver.py</b><span>Validación, chequeo de estabilidad (m + r = 2j, SVD) y solución matricial</span></div>
+      <div><b>dcl.py</b><span>Diagramas de cuerpo libre para la pantalla y el informe</span></div>
+      <div><b>reporte.py</b><span>Desarrollo del método de nodos paso a paso</span></div>
+      <div><b>exportar.py</b><span>Informe Word con ecuaciones nativas (LaTeX → OMML) y Excel</span></div>
+      <div><b>gui.py</b><span>Editor gráfico con Tkinter y Matplotlib</span></div>
+      <div><b>unidades.py</b><span>Conversión entre kg, N, kN y tonf</span></div>
+      <div><b>test_armadura.py</b><span>Pruebas con soluciones analíticas (triángulo, Warren y otras)</span></div>
+    </div>
+  </div>
+
+  <h3 class="gal">Diagramas de cuerpo libre generados por la app</h3>
+  <div class="gallery">
+    <figure><div style="background-image:url(../assets/img/ed_dcl_1.jpg)" data-src="../assets/img/ed_dcl_1.jpg"></div><figcaption>Paso 1: nudo de apoyo con su reacción</figcaption></figure>
+    <figure><div style="background-image:url(../assets/img/ed_dcl_5.jpg)" data-src="../assets/img/ed_dcl_5.jpg"></div><figcaption>Paso 5: nudo del cordón superior de la armadura Pratt</figcaption></figure>
+  </div>
+</div>
+
+<div class="lb" id="lb"><img alt=""><p></p></div>
+
+<footer><div class="wrap">
+  <div>Albert Paul Espinoza Villanueva · Pasco, Perú</div>
+  <div><a href="mailto:albertesvi18@gmail.com">albertesvi18@gmail.com</a></div>
+</div></footer>
+
+<script>
+{
+const lb=document.getElementById('lb'), li=lb.querySelector('img'), lp=lb.querySelector('p');
+const open=(src,cap)=>{li.src=src;lp.textContent=cap||'';lb.classList.add('on');};
+document.querySelectorAll('.gallery figure').forEach(f=>f.addEventListener('click',()=>open(f.querySelector('div').dataset.src,f.querySelector('figcaption').textContent)));
+document.querySelectorAll('.cover img').forEach(i=>i.addEventListener('click',()=>open(i.src,i.dataset.cap)));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+}
+</script>
+<script>{addEventListener("message",e=>{const h=e.data&&e.data.frameH;if(!h)return;document.querySelectorAll("iframe").forEach(f=>{if(f.contentWindow===e.source)f.style.height=Math.max(300,h)+"px";});});}</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Albert Paul Espinoza Villanueva – Portafolio de Ingeniería Civil</title>
+<meta name="claude:search" content="Portafolio personal de un estudiante de ingeniería civil con foto, botones de CV, certificados y LinkedIn, y una cuadrícula filtrable de tarjetas de proyectos. Fondo azul marino con acento ámbar. Tipo sitio web de portafolio profesional.">
+<meta name="description" content="Portafolio de proyectos de Albert Paul Espinoza Villanueva, estudiante de Ingeniería Civil (UNDAC) y asistente de Coordinador BIM: Revit, ETABS, Civil 3D y Python.">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#">Albert <span>Espinoza</span></a>
+  <nav><a href="#proyectos">Proyectos</a><a href="#perfil">Perfil</a><a href="#contacto">Contacto</a></nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <img class="foto" src="assets/img/foto.png" alt="Foto de Albert Paul Espinoza Villanueva">
+  <div>
+    <h1>Albert Paul <b>Espinoza Villanueva</b></h1>
+    <div class="sub">Estudiante de Ingeniería Civil · Asistente de Coordinador BIM</div>
+    <p class="lead">Modelo estructuras en ETABS y Revit, desarrollo herramientas de cálculo en Python y Excel, y cuento con formación BIM certificada en Revit, Civil 3D e InfraWorks.</p>
+    <div class="btns">
+      <a class="btn pri" href="assets/docs/CV_Albert_Espinoza_Villanueva.pdf" target="_blank" rel="noopener">Descargar CV</a>
+      <a class="btn sec" href="assets/docs/Portafolio_Albert_Espinoza_Villanueva.pdf" target="_blank" rel="noopener">Portafolio PDF</a>
+      <a class="btn sec" href="https://drive.google.com/file/d/1-y6GRbjGwjpK-dY6VWKYdUx12PK5cIwE/view" target="_blank" rel="noopener">Certificados</a>
+      <a class="btn sec" href="https://www.linkedin.com/in/albert-paul-espinoza-villanueva-07b080429" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </div>
+</div></div>
+
+<section id="proyectos"><div class="wrap">
+  <h2 class="sec">Proyectos</h2>
+  <p class="intro">Entregables de cursos de especialización, trabajos de Análisis Estructural y proyectos personales. Haz clic en un proyecto para ver las láminas, imágenes y detalles.</p>
+  <div class="filters" id="filters">
+    <button class="on" data-f="all">Todos</button>
+    <button data-f="bim">BIM – Revit</button>
+    <button data-f="est">Estructuras y Python</button>
+    <button data-f="vial">Vial – Civil 3D</button>
+    <button data-f="otros">Otros</button>
+  </div>
+  <div class="grid" id="grid">
+
+    <a class="card" data-cat="bim" href="proyectos/pabellon-revit.html">
+      <div class="thumb" style="background-image:url(assets/img/rv_render_completo.jpg)"></div>
+      <div class="body">
+        <div class="cat">BIM – Revit · 2025 · Individual</div>
+        <h3>Pabellón educativo N.º 2 – Arquitectura y Estructuras</h3>
+        <p>Modelo BIM de un pabellón de 38.16 m con visor 3D, láminas de planta, cortes, cimentación y detalles de armado.</p>
+        <div class="tags"><span class="tag">Revit</span><span class="tag">Arquitectura</span><span class="tag">Estructuras</span><span class="tag">Metrados</span></div>
+      </div>
+    </a>
+
+    <a class="card" data-cat="vial" href="proyectos/corredor-vial-civil3d.html">
+      <div class="thumb" style="background-image:url(assets/img/c3d_render_corredor.jpg)"></div>
+      <div class="body">
+        <div class="cat">Vial – Civil 3D · 2026 · Individual</div>
+        <h3>Corredor vial de 1.14 km – Diseño geométrico y BIM</h3>
+        <p>Corredor con 4 secciones típicas, subensamblajes propios en Subassembly Composer, visor 3D y volúmenes por capa del pavimento.</p>
+        <div class="tags"><span class="tag">Civil 3D</span><span class="tag">Subassembly Composer</span><span class="tag">IFC</span></div>
+      </div>
+    </a>
+
+    <a class="card" data-cat="est" href="proyectos/armadura-arco-python.html">
+      <div class="thumb" style="background-image:url(assets/img/arm_fuerzas.jpg)"></div>
+      <div class="body">
+        <div class="cat">Estructuras y Python · Proyecto personal</div>
+        <h3>Armadura en arco – App de cálculo por el método de nodos</h3>
+        <p>App que resuelve 201 barras por método matricial y nodo a nodo, con simulación web interactiva y memoria automática en Word y Excel.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">NumPy</span><span class="tag">Matplotlib</span><span class="tag">Tkinter</span></div>
+      </div>
+    </a>
+
+    <a class="card" data-cat="est" href="proyectos/editor-armaduras-python.html">
+      <div class="thumb" style="background-image:url(assets/img/ed_cover.jpg)"></div>
+      <div class="body">
+        <div class="cat">Estructuras y Python · En desarrollo</div>
+        <h3>Editor de armaduras planas – dibuja, resuelve y genera el informe</h3>
+        <p>Dibuja cualquier armadura, verifica su estabilidad, la resuelve nudo por nudo y exporta el informe a Word. Incluye demo web y 27 pruebas automáticas.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">NumPy</span><span class="tag">pytest</span><span class="tag">python-docx</span></div>
+      </div>
+    </a>
+
+  </div>
+  <p class="intro" id="empty" style="display:none">Próximamente: proyectos en preparación para esta categoría.</p>
+</div></section>
+
+<section id="perfil" style="background:#fff"><div class="wrap">
+  <h2 class="sec">Perfil</h2>
+  <div class="two" style="margin-top:18px">
+    <div>
+      <p>Estudiante de Ingeniería Civil en la Universidad Nacional Daniel Alcides Carrión (UNDAC), Pasco, con 6.º semestre concluido. Desde octubre de 2026 trabajo como asistente de Coordinador BIM en el Gobierno Regional de Pasco, modelando estructuras en ETABS y Revit y elaborando memorias de cálculo.</p>
+      <p style="margin-top:12px">Me interesa la automatización del cálculo estructural con programación y el flujo BIM en edificaciones e infraestructura vial.</p>
+    </div>
+    <div class="panel">
+      <h3>Herramientas</h3>
+      <div class="tags" style="padding-top:0">
+        <span class="tag">ETABS</span><span class="tag">Revit</span><span class="tag">AutoCAD</span><span class="tag">Civil 3D</span>
+        <span class="tag">InfraWorks</span><span class="tag">Navisworks</span><span class="tag">Excel</span><span class="tag">QGIS</span>
+        <span class="tag">Python</span><span class="tag">JavaScript</span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<footer id="contacto"><div class="wrap">
+  <div>Albert Paul Espinoza Villanueva · Pasco, Perú</div>
+  <div><a href="mailto:albertesvi18@gmail.com">albertesvi18@gmail.com</a> · <a href="tel:+51924419299">+51 924 419 299</a></div>
+</div></footer>
+
+<script>
+const btns=document.querySelectorAll('#filters button'), cards=document.querySelectorAll('#grid .card');
+btns.forEach(b=>b.addEventListener('click',()=>{
+  btns.forEach(x=>x.classList.toggle('on',x===b));
+  let n=0; cards.forEach(c=>{const s=b.dataset.f==='all'||c.dataset.cat===b.dataset.f; c.style.display=s?'':'none'; if(s)n++;});
+  document.getElementById('empty').style.display=n?'none':'block';
+}));
+</script>
+</body>
+</html>

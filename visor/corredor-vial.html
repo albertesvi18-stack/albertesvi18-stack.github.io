@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#eef2f7;font-family:"Source Sans 3",Arial,sans-serif;overflow:hidden}
+#c{width:100%;height:100%;display:block;touch-action:none}
+#ui{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+#ui button{font:inherit;font-size:14px;border:1px solid #c5cfdd;background:#fff;color:#14243d;padding:6px 12px;border-radius:6px;cursor:pointer}
+#ui button.on{background:#14243d;color:#fff;border-color:#14243d}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5a6578;font-size:15px;pointer-events:none}
+#hint{position:absolute;right:10px;bottom:8px;font-size:12.5px;color:#5a6578;background:rgba(255,255,255,.8);padding:3px 8px;border-radius:4px}
+</style>
+<script>window.VISOR_CFG={models:[{id:"v",url:"../models/vial_opt.json"}],buttons:[],ground:false,view:[0.6,0.9,0.9],dist:1.3};</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div id="msg">Cargando modelo 3D…</div>
+<div id="hint">Arrastra para girar · rueda o pellizca para acercar</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const P=new URLSearchParams(location.search); if(P.has('still')){document.getElementById('ui').style.display='none';document.getElementById('hint').style.display='none';}
+const CFG=window.VISOR_CFG;
+const cv=document.getElementById('c'), msg=document.getElementById('msg');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2)); R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene(); S.background=new THREE.Color(CFG.bg||0xeef2f7);
+const cam=new THREE.PerspectiveCamera(35,1,0.1,20000);
+const ctl=new OrbitControls(cam,cv); ctl.enableDamping=true;
+S.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.castShadow=true; sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03; sun.shadow.mapSize.set(2048,2048); S.add(sun);
+const groups={}; const box=new THREE.Box3();
+function fit(view){
+  const c=box.getCenter(new THREE.Vector3()), sz=box.getSize(new THREE.Vector3()), r=sz.length()/2;
+  const d=view||CFG.view||[1,0.55,1.15], dir=new THREE.Vector3(...d).normalize();
+  cam.position.copy(c).addScaledVector(dir,r*(CFG.dist||2.0)); cam.near=r/100; cam.far=r*50; cam.updateProjectionMatrix();
+  ctl.target.copy(c); ctl.update();
+  sun.position.copy(c).add(new THREE.Vector3(r,r*1.6,r*0.7)); sun.target.position.copy(c); S.add(sun.target);
+  const sc=sun.shadow.camera; sc.left=sc.bottom=-r*1.2; sc.right=sc.top=r*1.2; sc.near=0.1; sc.far=r*6; sc.updateProjectionMatrix();
+}
+function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',size); size();
+const L=new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); let pending=CFG.models.length;
+CFG.models.forEach(md=>L.load(md.url,g=>{
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
+    const col=o.geometry.attributes.color; let a=1;
+    if(col&&col.itemSize===4){a=col.getW(0);}
+    o.material=new THREE.MeshStandardMaterial({vertexColors:!!col,roughness:.85,metalness:0,flatShading:true,side:THREE.DoubleSide,transparent:a<0.99,opacity:a<0.99?a:1,depthWrite:a>=0.99});
+    if(col&&col.itemSize===4){const c3=new Float32Array(col.count*3);for(let i=0;i<col.count;i++){c3[i*3]=col.getX(i);c3[i*3+1]=col.getY(i);c3[i*3+2]=col.getZ(i);}o.geometry.setAttribute('color',new THREE.BufferAttribute(c3,3));}
+  }});
+  groups[md.id]=g.scene; g.scene.visible=md.on!==false; S.add(g.scene); g.scene.updateMatrixWorld(true); box.expandByObject(g.scene);
+  if(--pending===0){ if(CFG.ground){const sz=box.getSize(new THREE.Vector3());const gm=new THREE.Mesh(new THREE.CircleGeometry(sz.length()*1.2,64),new THREE.ShadowMaterial({opacity:.18}));gm.rotation.x=-Math.PI/2;gm.position.y=box.min.y-0.01;gm.receiveShadow=true;S.add(gm);}
+    fit(); msg.style.display='none'; window.VISOR_READY=true; }
+},ev=>{if(ev.total)msg.textContent='Cargando modelo 3D… '+Math.round(ev.loaded/ev.total*100)+' %';},e=>{msg.textContent='No se pudo cargar el modelo.';}));
+const ui=document.getElementById('ui');
+(CFG.buttons||[]).forEach(b=>{const el=document.createElement('button');el.textContent=b.label;if(b.on)el.classList.add('on');
+  el.onclick=()=>{ui.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===el));for(const k in groups)groups[k].visible=b.show.includes(k);};ui.appendChild(el);});
+const rb=document.createElement('button');rb.textContent='Vista inicial';rb.onclick=()=>fit();ui.appendChild(rb);
+window.VISOR_VIEW=(v,dist)=>{if(dist)CFG.dist=dist;fit(v);};
+window.VISOR_SHOW=ids=>{for(const k in groups)groups[k].visible=ids.includes(k);};
+(function loop(){requestAnimationFrame(loop);ctl.update();R.render(S,cam);})();
+</script></body></html>
